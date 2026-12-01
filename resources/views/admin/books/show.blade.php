@@ -93,6 +93,80 @@
         </div>
       </div>
 
+      <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-transparent d-flex justify-content-between align-items-center py-3">
+          <h3 class="card-title fs-5 fw-bold mb-0">Inventaris Eksemplar Fisik</h3>
+          <span class="badge text-bg-light border text-secondary">{{ $book->copies->count() }} Eksemplar</span>
+        </div>
+        <div class="card-body p-0">
+          @if ($book->copies->isNotEmpty())
+            <div class="table-responsive">
+              <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                  <tr>
+                    <th scope="col" class="text-center" style="width: 50px;">#</th>
+                    <th scope="col">Kode Inventaris</th>
+                    <th scope="col">Sirkulasi</th>
+                    <th scope="col">Kondisi Eksemplar</th>
+                    <th scope="col" class="text-end" style="width: 220px;">Perbarui Kondisi</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @foreach ($book->copies as $copyIdx => $copy)
+                    @php
+                      $isCopyBorrowed = in_array($copy->id, $activeCopyIds ?? [], true);
+                    @endphp
+                    <tr>
+                      <td class="text-center text-secondary small">{{ $copyIdx + 1 }}</td>
+                      <td class="font-monospace fw-semibold">{{ $copy->inventory_code }}</td>
+                      <td>
+                        @if ($isCopyBorrowed)
+                          <span class="badge text-bg-warning text-dark">Sedang Dipinjam</span>
+                        @elseif ($copy->inventory_status === 'circulating')
+                          <span class="badge text-bg-success">Tersedia</span>
+                        @else
+                          <span class="badge text-bg-secondary">Tidak Beredar</span>
+                        @endif
+                      </td>
+                      <td>
+                        @if ($copy->inventory_status === 'circulating')
+                          <span class="badge text-bg-primary">Layak Sirkulasi</span>
+                        @elseif ($copy->inventory_status === 'damaged')
+                          <span class="badge text-bg-warning text-dark">Rusak</span>
+                        @elseif ($copy->inventory_status === 'lost')
+                          <span class="badge text-bg-danger">Hilang</span>
+                        @else
+                          <span class="badge text-bg-secondary">Ditarik</span>
+                        @endif
+                      </td>
+                      <td class="text-end">
+                        <form action="{{ route('admin.buku.copy-status', [$book->id, $copy->id]) }}" method="POST" class="d-inline-flex gap-1 align-items-center">
+                          @csrf
+                          @method('PATCH')
+                          <select name="inventory_status" class="form-select form-select-sm" style="width: 125px;" {{ $isCopyBorrowed ? 'disabled' : '' }}>
+                            <option value="circulating" {{ $copy->inventory_status === 'circulating' ? 'selected' : '' }}>Layak</option>
+                            <option value="damaged" {{ $copy->inventory_status === 'damaged' ? 'selected' : '' }}>Rusak</option>
+                            <option value="lost" {{ $copy->inventory_status === 'lost' ? 'selected' : '' }}>Hilang</option>
+                            <option value="retired" {{ $copy->inventory_status === 'retired' ? 'selected' : '' }}>Ditarik</option>
+                          </select>
+                          <button type="submit" class="btn btn-sm btn-outline-primary" {{ $isCopyBorrowed ? 'disabled' : '' }} title="Simpan Status Eksemplar">
+                            <i class="bi bi-check2"></i>
+                          </button>
+                        </form>
+                      </td>
+                    </tr>
+                  @endforeach
+                </tbody>
+              </table>
+            </div>
+          @else
+            <div class="py-4 text-center text-secondary small">
+              Belum ada kode inventaris eksemplar fisik yang tercatat untuk buku ini.
+            </div>
+          @endif
+        </div>
+      </div>
+
       <div class="card border-0 shadow-sm">
         <div class="card-header bg-transparent py-3">
           <h3 class="card-title fs-5 fw-bold mb-0">Riwayat Transaksi Peminjaman Buku Ini</h3>

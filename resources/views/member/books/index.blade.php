@@ -12,7 +12,7 @@
 
   <div class="mb-6 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 shadow-xs">
     <form method="GET" action="{{ route('member.buku.index') }}" class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-12 lg:items-center">
-      <div class="lg:col-span-5">
+      <div class="lg:col-span-4">
         <div class="relative">
           <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400">
             <x-icon name="search" class="h-4 w-4" />
@@ -40,12 +40,20 @@
         </select>
       </div>
 
+      <div class="lg:col-span-1">
+        <select name="sort" aria-label="Urutkan buku" class="w-full rounded-xl border border-slate-300 bg-white py-2.5 px-2.5 text-xs sm:text-sm text-slate-700 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20">
+          <option value="latest" {{ request('sort', 'latest') === 'latest' ? 'selected' : '' }}>Terbaru</option>
+          <option value="title_asc" {{ request('sort') === 'title_asc' ? 'selected' : '' }}>A–Z</option>
+          <option value="stock_desc" {{ request('sort') === 'stock_desc' ? 'selected' : '' }}>Stok</option>
+        </select>
+      </div>
+
       <div class="flex items-center gap-2 lg:col-span-2">
         <button type="submit" class="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-xs sm:text-sm font-semibold text-white shadow-xs transition-colors hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600">
           <x-icon name="filter" class="h-4 w-4" />
           <span>Filter</span>
         </button>
-        @if (request()->hasAny(['search', 'category_id', 'availability']))
+        @if (request()->hasAny(['search', 'category_id', 'availability', 'sort']))
           <a href="{{ route('member.buku.index') }}" title="Reset Filter" aria-label="Reset Filter" class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-300 bg-white text-slate-600 shadow-xs transition-colors hover:bg-slate-50 hover:text-blue-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600">
             <x-icon name="reset" class="h-4 w-4" />
           </a>

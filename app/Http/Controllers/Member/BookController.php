@@ -19,6 +19,7 @@ class BookController extends Controller
     {
         $categories = Category::orderBy('name')->get();
         $perPage = $this->determinePerPage($request, 12, [12, 24, 48]);
+        $sort = $request->input('sort', 'latest');
 
         $query = Book::active()->with('category')
             ->withCount(['loanItems as active_loans_count' => function ($q): void {
@@ -27,7 +28,15 @@ class BookController extends Controller
             ->search($request->input('search'))
             ->filter($request->only(['category_id', 'availability']));
 
-        $books = $query->latest('id')->paginate($perPage)->withQueryString();
+        if ($sort === 'title_asc') {
+            $query->orderBy('title', 'asc');
+        } elseif ($sort === 'stock_desc') {
+            $query->orderByDesc('total_stock')->orderByDesc('id');
+        } else {
+            $query->latest('id');
+        }
+
+        $books = $query->paginate($perPage)->withQueryString();
 
         if ($redirect = $this->redirectIfPageOutOfBounds($request, $books)) {
             return $redirect;

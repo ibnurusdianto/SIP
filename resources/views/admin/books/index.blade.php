@@ -9,17 +9,40 @@
 @endsection
 
 @section('content')
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <ul class="nav nav-pills">
+      <li class="nav-item">
+        <a class="nav-link active" aria-current="page" href="{{ route('admin.buku.index') }}">
+          <i class="bi bi-journal-bookmark me-1"></i> Katalog Utama
+        </a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link" href="{{ route('admin.buku.archive-index') }}">
+          <i class="bi bi-archive me-1"></i> Arsip Buku
+          @if (isset($archivedCount) && $archivedCount > 0)
+            <span class="badge text-bg-secondary ms-1">{{ $archivedCount }}</span>
+          @endif
+        </a>
+      </li>
+    </ul>
+
+    <a href="{{ route('admin.kategori.index') }}" class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-1">
+      <i class="bi bi-tags"></i>
+      <span>Kelola Kategori</span>
+    </a>
+  </div>
+
   <div class="card border-0 shadow-sm mb-4">
     <div class="card-body">
       <form method="GET" action="{{ route('admin.buku.index') }}" class="row g-2 align-items-center">
         <div class="col-12 col-md-4">
           <div class="input-group">
-            <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
+            <span class="input-group-text bg-body-tertiary"><i class="bi bi-search"></i></span>
             <input type="text" name="search" value="{{ request('search') }}" class="form-control" placeholder="Cari judul, kode, ISBN, penulis..." />
           </div>
         </div>
 
-        <div class="col-12 col-sm-6 col-md-3">
+        <div class="col-12 col-sm-6 col-md-2">
           <select name="category_id" class="form-select">
             <option value="">Semua Kategori</option>
             @foreach ($categories as $cat)
@@ -30,19 +53,32 @@
           </select>
         </div>
 
-        <div class="col-12 col-sm-6 col-md-3">
+        <div class="col-12 col-sm-6 col-md-2">
           <select name="availability" class="form-select">
-            <option value="">Semua Status Stok</option>
-            <option value="available" {{ request('availability') === 'available' ? 'selected' : '' }}>Tersedia (Bisa Dipinjam)</option>
-            <option value="unavailable" {{ request('availability') === 'unavailable' ? 'selected' : '' }}>Habis (Sedang Dipinjam)</option>
+            <option value="">Semua Stok</option>
+            <option value="available" {{ request('availability') === 'available' ? 'selected' : '' }}>Tersedia</option>
+            <option value="unavailable" {{ request('availability') === 'unavailable' ? 'selected' : '' }}>Habis</option>
           </select>
         </div>
 
-        <div class="col-12 col-md-2 d-flex gap-2">
-          <button type="submit" class="btn btn-primary w-100">
-            <i class="bi bi-funnel me-1"></i> Filter
+        <div class="col-6 col-sm-6 col-md-2">
+          <select name="sort" class="form-select" aria-label="Urutkan buku">
+            <option value="latest" {{ request('sort', 'latest') === 'latest' ? 'selected' : '' }}>Terbaru</option>
+            <option value="title_asc" {{ request('sort') === 'title_asc' ? 'selected' : '' }}>Judul A–Z</option>
+            <option value="stock_desc" {{ request('sort') === 'stock_desc' ? 'selected' : '' }}>Stok Terbanyak</option>
+          </select>
+        </div>
+
+        <div class="col-6 col-sm-6 col-md-2 d-flex gap-2">
+          <select name="per_page" class="form-select" aria-label="Jumlah data per halaman" style="max-width: 82px;">
+            @foreach ([10, 25, 50] as $size)
+              <option value="{{ $size }}" {{ (int) request('per_page', 10) === $size ? 'selected' : '' }}>{{ $size }}</option>
+            @endforeach
+          </select>
+          <button type="submit" class="btn btn-primary flex-grow-1">
+            <i class="bi bi-funnel"></i>
           </button>
-          @if (request()->hasAny(['search', 'category_id', 'availability']))
+          @if (request()->hasAny(['search', 'category_id', 'availability', 'sort', 'per_page']))
             <a href="{{ route('admin.buku.index') }}" class="btn btn-outline-secondary" title="Reset Filter">
               <i class="bi bi-arrow-counterclockwise"></i>
             </a>
