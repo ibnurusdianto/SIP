@@ -4,16 +4,19 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Book;
+use App\Models\Fine;
 use App\Models\LoanItem;
 use App\Models\Member;
-use Carbon\Carbon;
+use App\Services\LendingService;
 use Illuminate\Contracts\View\View;
 
 class DashboardController extends Controller
 {
+    public function __construct(protected LendingService $lendingService) {}
+
     public function index(): View
     {
-        $today = Carbon::now('Asia/Jakarta')->toDateString();
+        $today = $this->lendingService->getNow()->toDateString();
 
         $totalJudulBuku = Book::count();
         $totalEksemplar = (int) Book::sum('total_stock');
@@ -32,6 +35,13 @@ class DashboardController extends Controller
         $peminjamanTerlambat = LoanItem::where('status', 'borrowed')
             ->whereDate('due_on', '<', $today)
             ->count();
+
+        $dendaBelumLunasCount = Fine::where('payment_status', 'unpaid')
+            ->where('final_amount', '>', 0)
+            ->count();
+        $totalDendaBelumLunas = (int) Fine::where('payment_status', 'unpaid')
+            ->where('final_amount', '>', 0)
+            ->sum('final_amount');
 
         $daftarPeminjaman = LoanItem::with(['book', 'loan.member.user', 'fine'])
             ->orderByDesc('borrowed_at')
@@ -57,6 +67,8 @@ class DashboardController extends Controller
             'peminjamanAktif',
             'transaksiSelesai',
             'peminjamanTerlambat',
+            'dendaBelumLunasCount',
+            'totalDendaBelumLunas',
             'daftarPeminjaman',
             'daftarTerlambat'
         ));

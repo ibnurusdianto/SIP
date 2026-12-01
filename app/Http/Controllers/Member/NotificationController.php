@@ -4,12 +4,15 @@ namespace App\Http\Controllers\Member;
 
 use App\Http\Controllers\Controller;
 use App\Models\Notification;
+use App\Services\LendingService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 class NotificationController extends Controller
 {
+    public function __construct(protected LendingService $lendingService) {}
+
     public function index(Request $request): View|RedirectResponse
     {
         $user = $request->user();
@@ -44,7 +47,7 @@ class NotificationController extends Controller
 
         Notification::forUser($user->id)
             ->unread()
-            ->update(['read_at' => now('Asia/Jakarta')]);
+            ->update(['read_at' => $this->lendingService->getNow()]);
 
         return back()->with('success', 'Semua notifikasi telah ditandai sebagai sudah dibaca.');
     }

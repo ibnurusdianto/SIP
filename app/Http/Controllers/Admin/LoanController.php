@@ -61,11 +61,17 @@ class LoanController extends Controller
     public function create(): View
     {
         $members = Member::with('user')
+            ->withCount(['loanItems as active_loans_count' => function ($q): void {
+                $q->where('loan_items.status', 'borrowed');
+            }])
             ->whereHas('user', fn ($q) => $q->where('is_active', true))
             ->get();
 
         $books = Book::active()
             ->where('total_stock', '>', 0)
+            ->withCount(['loanItems as active_loans_count' => function ($q): void {
+                $q->where('status', 'borrowed');
+            }])
             ->orderBy('title')
             ->get()
             ->filter(fn ($book) => $book->available_stock > 0);
@@ -108,11 +114,30 @@ class LoanController extends Controller
         $loanItem = LoanItem::with([
             'loan.member.user',
             'book.category',
+            'bookCopy',
             'fine',
             'processedBy',
             'receivedBy',
         ])->findOrFail($id);
 
         return view('admin.loans.show', compact('loanItem'));
+    }
+
+    /**
+     * Mengirim notifikasi pengingat keterlambatan secara manual untuk peminjaman aktif yang melewati jatuh tempo.
+     */
+    public function sendOverdueReminders(): RedirectResponse
+    {
+        $result = $this->lendingService->sendOverdueNotifications();
+
+        if ($result['overdue_count'] === 0) {
+            return back()->with('info', 'Tidak ada peminjaman aktif yang melewati jatuh tempo saat ini.');
+        }
+
+        if ($result['notifications_created'] === 0) {
+            return back()->with('info', "Ditemukan {$result['overdue_count']} peminjaman terlambat dan semuanya sudah menerima notifikasi pengingat.");
+        }
+
+        return back()->with('success', "Berhasil mengirimkan {$result['notifications_created']} notifikasi pengingat keterlambatan baru kepada anggota.");
     }
 }

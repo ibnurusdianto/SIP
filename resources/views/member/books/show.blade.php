@@ -164,7 +164,7 @@
 
             <div class="rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-900 flex items-start gap-2.5">
               <x-icon name="alert-triangle" class="h-4 w-4 shrink-0 text-amber-600 mt-0.5" />
-              <span>Batas pengembalian buku adalah <strong class="font-bold">{{ now('Asia/Jakarta')->addDays($loanDurationDays ?? 7)->format('d F Y') }}</strong>. Pastikan buku dirawat dengan baik.</span>
+              <span>Batas pengembalian buku adalah <strong class="font-bold">{{ app(\App\Services\LendingService::class)->getNow()->addDays($loanDurationDays ?? 7)->format('d F Y') }}</strong>. Pastikan buku dirawat dengan baik.</span>
             </div>
           </form>
         </div>

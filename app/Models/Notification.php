@@ -2,7 +2,7 @@
 
 namespace App\Models;
 
-use Carbon\Carbon;
+use App\Services\LendingService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -48,7 +48,7 @@ class Notification extends Model
     public function markAsRead(): void
     {
         if (is_null($this->read_at)) {
-            $this->forceFill(['read_at' => Carbon::now('Asia/Jakarta')])->save();
+            $this->forceFill(['read_at' => app(LendingService::class)->getNow()])->save();
         }
     }
 

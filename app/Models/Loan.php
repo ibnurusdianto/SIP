@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Services\LendingService;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -37,10 +39,14 @@ class Loan extends Model
         return $this->hasMany(LoanItem::class, 'loan_id');
     }
 
-    public static function generateCode(): string
+    public static function generateCode(?CarbonInterface $referenceDate = null): string
     {
-        $prefix = 'PJ-'.date('Ymd');
-        $lastLoan = self::where('loan_code', 'like', "{$prefix}-%")->latest('id')->first();
+        $now = $referenceDate ?? app(LendingService::class)->getNow();
+        $prefix = 'PJ-'.$now->format('Ymd');
+        $lastLoan = self::where('loan_code', 'like', "{$prefix}-%")
+            ->orderByDesc('id')
+            ->lockForUpdate()
+            ->first();
 
         $sequence = 1;
         if ($lastLoan && preg_match('/-(\d+)$/', $lastLoan->loan_code, $matches)) {

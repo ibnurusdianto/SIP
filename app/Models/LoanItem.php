@@ -3,7 +3,6 @@
 namespace App\Models;
 
 use App\Services\LendingService;
-use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -110,7 +109,7 @@ class LoanItem extends Model
 
     public function scopeOverdue(Builder $query, ?string $referenceDate = null): Builder
     {
-        $date = $referenceDate ?: Carbon::now('Asia/Jakarta')->toDateString();
+        $date = $referenceDate ?: app(LendingService::class)->getNow()->toDateString();
 
         return $query->where('status', 'borrowed')
             ->whereDate('due_on', '<', $date);

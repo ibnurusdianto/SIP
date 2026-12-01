@@ -97,9 +97,27 @@
               Semua transaksi peminjaman aktif masih dalam batas waktu pengembalian yang tertib.
             @endif
           </p>
-          <a href="{{ route('admin.pengembalian.index') }}" class="btn btn-sm {{ $peminjamanTerlambat > 0 ? 'btn-danger' : 'btn-outline-secondary' }}">
-            <i class="bi bi-box-arrow-in-left me-1"></i> Proses Pengembalian
-          </a>
+          <div class="d-flex flex-wrap gap-2">
+            <a href="{{ route('admin.pengembalian.index') }}" class="btn btn-sm {{ $peminjamanTerlambat > 0 ? 'btn-danger' : 'btn-outline-secondary' }}">
+              <i class="bi bi-box-arrow-in-left me-1"></i> Proses Pengembalian
+            </a>
+            @if ($peminjamanTerlambat > 0)
+              <form action="{{ route('admin.peminjaman.reminders') }}" method="POST" class="d-inline">
+                @csrf
+                <button type="submit" class="btn btn-sm btn-outline-danger">
+                  <i class="bi bi-bell me-1"></i> Kirim Pengingat
+                </button>
+              </form>
+            @endif
+          </div>
+          @if (($dendaBelumLunasCount ?? 0) > 0)
+            <div class="mt-3 pt-2 border-top small d-flex justify-content-between align-items-center">
+              <span class="text-secondary">Denda belum lunas ({{ $dendaBelumLunasCount }}):</span>
+              <a href="{{ route('admin.denda.index', ['status' => 'unpaid']) }}" class="fw-bold text-danger text-decoration-none">
+                Rp {{ number_format($totalDendaBelumLunas ?? 0, 0, ',', '.') }} &rarr;
+              </a>
+            </div>
+          @endif
         </div>
       </div>
     </div>
@@ -133,6 +151,14 @@
           <a href="{{ route('admin.laporan.index') }}" class="btn btn-outline-secondary d-inline-flex align-items-center gap-2">
             <i class="bi bi-file-earmark-bar-graph" aria-hidden="true"></i>
             <span>Laporan Peminjaman</span>
+          </a>
+          <a href="{{ route('admin.denda.index') }}" class="btn btn-outline-info d-inline-flex align-items-center gap-2">
+            <i class="bi bi-cash-coin" aria-hidden="true"></i>
+            <span>Denda &amp; Pembayaran</span>
+          </a>
+          <a href="{{ route('admin.pengaturan.edit') }}" class="btn btn-outline-dark d-inline-flex align-items-center gap-2">
+            <i class="bi bi-sliders" aria-hidden="true"></i>
+            <span>Pengaturan</span>
           </a>
         </div>
       </div>

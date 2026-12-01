@@ -16,6 +16,15 @@
     </div>
   </div>
 
+  @if (($totalUnpaidFine ?? 0) > 0)
+    <div role="alert" class="mb-6 flex items-start gap-3 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-xs sm:text-sm text-rose-900 shadow-xs">
+      <x-icon name="cash" class="h-5 w-5 shrink-0 text-rose-600 mt-0.5" />
+      <div>
+        Anda memiliki total tagihan denda belum lunas sebesar <strong class="font-bold">Rp {{ number_format($totalUnpaidFine ?? 0, 0, ',', '.') }}</strong>. Silakan selesaikan pembayaran melalui petugas perpustakaan.
+      </div>
+    </div>
+  @endif
+
   <div class="mb-6 flex flex-wrap gap-2">
     <a href="{{ route('member.peminjaman.index') }}" class="inline-flex items-center rounded-xl px-4 py-2 text-xs sm:text-sm font-semibold transition-colors {{ !request('status') ? 'bg-blue-600 text-white shadow-xs' : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-50' }}">
       Semua Transaksi
@@ -91,7 +100,13 @@
                     <div>
                       <span class="text-xs font-bold text-rose-600">Rp {{ number_format($fine, 0, ',', '.') }}</span>
                       <div class="text-[11px] text-slate-400">
-                        {{ $item->status === 'returned' ? 'Denda final' : 'Estimasi berjalan' }}
+                        @if ($item->status === 'returned' && $item->fine)
+                          <span class="font-semibold {{ $item->fine->payment_status === 'paid' ? 'text-emerald-600' : 'text-amber-600' }}">
+                            {{ $item->fine->payment_status === 'paid' ? 'Lunas' : 'Belum Lunas' }}
+                          </span>
+                        @else
+                          {{ $item->status === 'returned' ? 'Denda final' : 'Estimasi berjalan' }}
+                        @endif
                       </div>
                     </div>
                   @else

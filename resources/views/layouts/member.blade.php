@@ -199,6 +199,18 @@
                 </div>
             @endif
 
+            @if (session('info'))
+                <div role="alert" class="mb-6 flex items-start justify-between gap-3 rounded-xl border border-blue-200 bg-blue-50 p-4 text-blue-900 shadow-xs">
+                    <div class="flex items-start gap-3">
+                        <x-icon name="info-circle" class="h-5 w-5 shrink-0 text-blue-600 mt-0.5" />
+                        <div class="text-sm font-medium leading-relaxed">{{ session('info') }}</div>
+                    </div>
+                    <button type="button" data-dismiss="alert" aria-label="Tutup pemberitahuan" class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-blue-600 hover:bg-blue-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600">
+                        <x-icon name="x-mark" class="h-4 w-4" />
+                    </button>
+                </div>
+            @endif
+
             @if (session('error'))
                 <div role="alert" class="mb-6 flex items-start justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 p-4 text-rose-900 shadow-xs">
                     <div class="flex items-start gap-3">

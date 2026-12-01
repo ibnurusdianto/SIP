@@ -100,7 +100,7 @@
       <div class="alert alert-info small mb-4">
         <i class="bi bi-shield-check me-1"></i> Konfirmasi pengembalian akan:
         <ul class="mb-0 ps-3 mt-1">
-          <li>Mencatat tanggal dan waktu pengembalian aktual ({{ now('Asia/Jakarta')->format('d/m/Y H:i') }}).</li>
+          <li>Mencatat tanggal dan waktu pengembalian aktual ({{ app(\App\Services\LendingService::class)->getNow()->format('d/m/Y H:i') }}).</li>
           <li>Mengubah status peminjaman menjadi <strong>Dikembalikan</strong>.</li>
           <li>Mengembalikan stok tersedia buku <strong>{{ $loanItem->book->title }}</strong> sebesar +1 eksemplar.</li>
           <li>Mengunci denda final transaksi secara permanen agar tidak berubah di masa mendatang.</li>

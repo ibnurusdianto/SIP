@@ -95,6 +95,19 @@
                 <div class="text-2xl sm:text-3xl font-bold {{ $loanItem->calculated_fine > 0 ? 'text-rose-600' : 'text-emerald-600' }}">
                   Rp {{ number_format($loanItem->calculated_fine, 0, ',', '.') }}
                 </div>
+                @if ($loanItem->status === 'returned' && $loanItem->fine && $loanItem->fine->final_amount > 0)
+                  <div class="mt-2">
+                    @if ($loanItem->fine->payment_status === 'paid')
+                      <span class="inline-flex items-center rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-800 border border-emerald-200">
+                        Lunas{{ $loanItem->fine->paid_at ? ' (' . $loanItem->fine->paid_at->format('d/m/Y') . ')' : '' }}
+                      </span>
+                    @else
+                      <span class="inline-flex items-center rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800 border border-amber-200">
+                        Belum Lunas
+                      </span>
+                    @endif
+                  </div>
+                @endif
               </div>
             </div>
           </div>

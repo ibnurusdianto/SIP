@@ -22,6 +22,26 @@
     </div>
   @endif
 
+  @if (($unpaidFinesCount ?? 0) > 0)
+    <div role="alert" class="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl border border-rose-200 bg-rose-50 p-4 sm:p-5 text-rose-900 shadow-xs">
+      <div class="flex items-start gap-3.5">
+        <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-100 text-rose-700">
+          <x-icon name="cash" class="h-6 w-6" />
+        </div>
+        <div class="space-y-1">
+          <div class="text-sm font-bold text-rose-950 sm:text-base">Tagihan Denda Belum Lunas</div>
+          <p class="text-xs sm:text-sm text-rose-800 leading-relaxed">
+            Anda memiliki <strong>{{ $unpaidFinesCount }} transaksi</strong> dengan total denda belum lunas sebesar <strong>Rp {{ number_format($totalUnpaidFine ?? 0, 0, ',', '.') }}</strong>. Silakan selesaikan pembayaran di meja petugas perpustakaan.
+          </p>
+        </div>
+      </div>
+      <a href="{{ route('member.peminjaman.index', ['status' => 'returned']) }}" class="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-rose-600 px-4 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-rose-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-600">
+        <span>Lihat Rincian</span>
+        <x-icon name="arrow-right" class="h-4 w-4" />
+      </a>
+    </div>
+  @endif
+
   <div class="relative mb-6 overflow-hidden rounded-2xl border border-blue-700 bg-gradient-to-br from-blue-700 via-blue-800 to-indigo-900 p-6 sm:p-8 md:p-10 text-white shadow-md">
     <div aria-hidden="true" class="pointer-events-none absolute -right-12 -bottom-12 h-64 w-64 rounded-full bg-white/5 blur-2xl"></div>
     <div class="relative z-10 flex flex-col md:flex-row md:items-center md:justify-between gap-6">

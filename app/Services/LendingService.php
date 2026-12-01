@@ -9,6 +9,7 @@ use App\Models\LendingSetting;
 use App\Models\Loan;
 use App\Models\LoanItem;
 use App\Models\Member;
+use App\Models\Notification;
 use App\Models\User;
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
@@ -17,9 +18,20 @@ use RuntimeException;
 
 class LendingService
 {
+    private ?LendingSetting $cachedSettings = null;
+
     public function getSettings(): LendingSetting
     {
-        return LendingSetting::current();
+        if ($this->cachedSettings === null) {
+            $this->cachedSettings = LendingSetting::current();
+        }
+
+        return $this->cachedSettings;
+    }
+
+    public function clearSettingsCache(): void
+    {
+        $this->cachedSettings = null;
     }
 
     public function getTimezone(): string
@@ -87,7 +99,7 @@ class LendingService
             }
 
             $member = Member::where('user_id', $lockedUser->id)->first();
-            if (! $member) {
+            if (! $member || $member->trashed()) {
                 throw new RuntimeException('Data keanggotaan tidak ditemukan.');
             }
 
@@ -146,9 +158,24 @@ class LendingService
             $dueOn = $now->copy()->addDays($durationDays)->toDateString();
 
             if (! $bookCopy) {
-                $existingCopiesCount = BookCopy::where('book_id', $book->id)->count();
-                $copyNumber = str_pad((string) ($existingCopiesCount + 1), 3, '0', STR_PAD_LEFT);
-                $inventoryCode = ($book->book_code ?: 'BK'.str_pad((string) $book->id, 4, '0', STR_PAD_LEFT)).'-'.$copyNumber;
+                $prefix = $book->book_code ?: 'BK'.str_pad((string) $book->id, 4, '0', STR_PAD_LEFT);
+                $existingCodes = BookCopy::where('book_id', $book->id)->pluck('inventory_code');
+                $maxSequence = 0;
+
+                foreach ($existingCodes as $code) {
+                    if (preg_match('/-(\d+)$/', (string) $code, $matches)) {
+                        $maxSequence = max($maxSequence, (int) $matches[1]);
+                    }
+                }
+
+                $nextSeq = max($existingCodes->count(), $maxSequence) + 1;
+                $inventoryCode = sprintf('%s-%03d', $prefix, $nextSeq);
+
+                while (BookCopy::where('inventory_code', $inventoryCode)->exists()) {
+                    $nextSeq++;
+                    $inventoryCode = sprintf('%s-%03d', $prefix, $nextSeq);
+                }
+
                 $bookCopy = BookCopy::create([
                     'book_id' => $book->id,
                     'inventory_code' => $inventoryCode,
@@ -157,7 +184,7 @@ class LendingService
             }
 
             $loan = Loan::create([
-                'loan_code' => Loan::generateCode(),
+                'loan_code' => Loan::generateCode($now),
                 'member_id' => $member->id,
                 'requested_at' => $now,
                 'notes' => $notes,
@@ -211,5 +238,109 @@ class LendingService
 
             return $item->load(['loan.member.user', 'book', 'fine']);
         });
+    }
+
+    /**
+     * Menandai tagihan denda keterlambatan sebagai lunas dan mengirimkan notifikasi konfirmasi ke anggota.
+     */
+    public function markFineAsPaid(int $fineId): Fine
+    {
+        return DB::transaction(function () use ($fineId): Fine {
+            $fine = Fine::with(['loanItem.loan.member.user', 'loanItem.book'])
+                ->where('id', $fineId)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $fine) {
+                throw new RuntimeException('Data denda tidak ditemukan.');
+            }
+
+            if ($fine->payment_status === 'paid') {
+                throw new RuntimeException('Denda untuk transaksi ini sudah berstatus lunas.');
+            }
+
+            $now = $this->getNow();
+            $fine->payment_status = 'paid';
+            $fine->paid_at = $now;
+            $fine->save();
+
+            $user = $fine->loanItem?->loan?->member?->user;
+            if ($user) {
+                $bookTitle = $fine->loanItem->book->title ?? 'Buku Perpustakaan';
+                $loanCode = $fine->loanItem->loan->loan_code ?? '-';
+                $amountFormatted = number_format((int) $fine->final_amount, 0, ',', '.');
+
+                Notification::create([
+                    'user_id' => $user->id,
+                    'loan_item_id' => $fine->loan_item_id,
+                    'type' => 'fine',
+                    'title' => 'Konfirmasi Pelunasan Denda Keterlambatan',
+                    'message' => "Pembayaran denda sebesar Rp {$amountFormatted} untuk buku '{$bookTitle}' (Kode: {$loanCode}) telah diterima dan dicatat lunas.",
+                    'read_at' => null,
+                ]);
+            }
+
+            return $fine->fresh(['loanItem.loan.member.user', 'loanItem.book']);
+        });
+    }
+
+    /**
+     * Memeriksa peminjaman aktif yang melewati jatuh tempo dan membuat notifikasi tanpa duplikasi.
+     *
+     * @return array{overdue_count: int, notifications_created: int}
+     */
+    public function sendOverdueNotifications(): array
+    {
+        $today = $this->getNow()->toDateString();
+
+        $overdueCount = 0;
+        $notificationsCreated = 0;
+
+        LoanItem::with(['loan.member.user', 'book'])
+            ->where('status', 'borrowed')
+            ->whereDate('due_on', '<', $today)
+            ->orderBy('id')
+            ->chunkById(100, function ($items) use (&$overdueCount, &$notificationsCreated): void {
+                foreach ($items as $loanItem) {
+                    $overdueCount++;
+
+                    $user = $loanItem->loan->member->user ?? null;
+                    if (! $user) {
+                        continue;
+                    }
+
+                    $alreadyNotified = Notification::where('user_id', $user->id)
+                        ->where('loan_item_id', $loanItem->id)
+                        ->where('type', 'overdue')
+                        ->exists();
+
+                    if ($alreadyNotified) {
+                        continue;
+                    }
+
+                    $daysLate = $this->calculateDaysLate($loanItem);
+                    $fine = $this->calculateFine($loanItem);
+                    $fineFormatted = number_format($fine, 0, ',', '.');
+                    $dueOnFormatted = $loanItem->due_on ? $loanItem->due_on->format('d/m/Y') : '—';
+                    $bookTitle = $loanItem->book->title ?? 'Buku Perpustakaan';
+                    $loanCode = $loanItem->loan->loan_code ?? '-';
+
+                    Notification::create([
+                        'user_id' => $user->id,
+                        'loan_item_id' => $loanItem->id,
+                        'type' => 'overdue',
+                        'title' => 'Peringatan Keterlambatan Pengembalian Buku',
+                        'message' => "Peminjaman buku '{$bookTitle}' (Kode: {$loanCode}) telah melewati batas waktu pengembalian ({$dueOnFormatted}). Keterlambatan: {$daysLate} hari. Estimasi denda saat ini: Rp {$fineFormatted}. Mohon segera kembalikan buku ke perpustakaan.",
+                        'read_at' => null,
+                    ]);
+
+                    $notificationsCreated++;
+                }
+            });
+
+        return [
+            'overdue_count' => $overdueCount,
+            'notifications_created' => $notificationsCreated,
+        ];
     }
 }

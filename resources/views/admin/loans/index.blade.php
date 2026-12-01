@@ -12,9 +12,9 @@
   <div class="card border-0 shadow-sm mb-4">
     <div class="card-body">
       <form method="GET" action="{{ route('admin.peminjaman.index') }}" class="row g-2 align-items-center">
-        <div class="col-12 col-md-6">
+        <div class="col-12 col-md-5">
           <div class="input-group">
-            <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
+            <span class="input-group-text bg-body-tertiary"><i class="bi bi-search"></i></span>
             <input type="text" name="search" value="{{ request('search') }}" class="form-control" placeholder="Cari kode transaksi, NIM, nama anggota, judul buku..." />
           </div>
         </div>
@@ -28,11 +28,19 @@
           </select>
         </div>
 
-        <div class="col-12 col-sm-6 col-md-3 d-flex gap-2">
+        <div class="col-6 col-sm-3 col-md-2">
+          <select name="per_page" class="form-select" aria-label="Jumlah data per halaman">
+            @foreach ([10, 25, 50] as $size)
+              <option value="{{ $size }}" {{ (int) request('per_page', 10) === $size ? 'selected' : '' }}>{{ $size }} / hal</option>
+            @endforeach
+          </select>
+        </div>
+
+        <div class="col-6 col-sm-3 col-md-2 d-flex gap-2">
           <button type="submit" class="btn btn-primary w-100">
             <i class="bi bi-funnel me-1"></i> Filter
           </button>
-          @if (request()->hasAny(['search', 'status']))
+          @if (request()->hasAny(['search', 'status', 'per_page']))
             <a href="{{ route('admin.peminjaman.index') }}" class="btn btn-outline-secondary" title="Reset Filter">
               <i class="bi bi-arrow-counterclockwise"></i>
             </a>
@@ -43,12 +51,21 @@
   </div>
 
   <div class="card border-0 shadow-sm">
-    <div class="card-header bg-transparent d-flex justify-content-between align-items-center py-3">
+    <div class="card-header bg-transparent d-flex flex-wrap justify-content-between align-items-center gap-2 py-3">
       <h2 class="card-title fs-5 fw-bold mb-0">Daftar Seluruh Peminjaman</h2>
-      <a href="{{ route('admin.peminjaman.create') }}" class="btn btn-warning text-dark d-inline-flex align-items-center gap-1">
-        <i class="bi bi-plus-circle"></i>
-        <span>Pinjamkan Buku</span>
-      </a>
+      <div class="d-flex flex-wrap gap-2">
+        <form action="{{ route('admin.peminjaman.reminders') }}" method="POST" class="d-inline">
+          @csrf
+          <button type="submit" class="btn btn-outline-danger d-inline-flex align-items-center gap-1">
+            <i class="bi bi-bell"></i>
+            <span>Kirim Pengingat Terlambat</span>
+          </button>
+        </form>
+        <a href="{{ route('admin.peminjaman.create') }}" class="btn btn-warning text-dark d-inline-flex align-items-center gap-1">
+          <i class="bi bi-plus-circle"></i>
+          <span>Pinjamkan Buku</span>
+        </a>
+      </div>
     </div>
 
     <div class="card-body p-0">
@@ -103,6 +120,13 @@
                     @endphp
                     @if ($fineAmount > 0)
                       <span class="text-danger fw-bold">Rp {{ number_format($fineAmount, 0, ',', '.') }}</span>
+                      @if ($item->status === 'returned' && $item->fine)
+                        <div>
+                          <span class="badge {{ $item->fine->payment_status === 'paid' ? 'text-bg-success' : 'text-bg-warning text-dark' }}" style="font-size: 0.68rem;">
+                            {{ $item->fine->payment_status === 'paid' ? 'Lunas' : 'Belum Lunas' }}
+                          </span>
+                        </div>
+                      @endif
                     @else
                       <span class="text-secondary small">Rp 0</span>
                     @endif

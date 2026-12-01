@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Member;
 use App\Http\Controllers\Controller;
 use App\Models\Book;
 use App\Models\Category;
+use App\Models\Fine;
 use App\Models\LoanItem;
 use App\Models\Member;
 use App\Services\LendingService;
@@ -23,6 +24,8 @@ class DashboardController extends Controller
         $activeLoansCount = 0;
         $overdueLoansCount = 0;
         $totalOngoingEstimatedFine = 0;
+        $unpaidFinesCount = 0;
+        $totalUnpaidFine = 0;
         $activeLoans = collect();
 
         if ($member) {
@@ -38,6 +41,13 @@ class DashboardController extends Controller
             $totalOngoingEstimatedFine = $activeLoans->sum(function ($item) {
                 return (int) $item->calculated_fine;
             });
+
+            $unpaidFinesQuery = Fine::where('payment_status', 'unpaid')
+                ->where('final_amount', '>', 0)
+                ->whereHas('loanItem.loan', fn ($q) => $q->where('member_id', $member->id));
+
+            $unpaidFinesCount = (clone $unpaidFinesQuery)->count();
+            $totalUnpaidFine = (int) (clone $unpaidFinesQuery)->sum('final_amount');
         }
 
         $settings = $this->lendingService->getSettings();
@@ -61,6 +71,8 @@ class DashboardController extends Controller
             'activeLoansCount',
             'overdueLoansCount',
             'totalOngoingEstimatedFine',
+            'unpaidFinesCount',
+            'totalUnpaidFine',
             'activeLoans',
             'featuredBooks',
             'categories',

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Member;
 
 use App\Http\Controllers\Controller;
+use App\Models\Fine;
 use App\Models\LoanItem;
 use App\Models\Member;
 use App\Services\LendingService;
@@ -40,7 +41,12 @@ class LoanController extends Controller
             return $redirect;
         }
 
-        return view('member.loans.index', compact('loans'));
+        $totalUnpaidFine = (int) Fine::where('payment_status', 'unpaid')
+            ->where('final_amount', '>', 0)
+            ->whereHas('loanItem.loan', fn ($q) => $q->where('member_id', $member->id))
+            ->sum('final_amount');
+
+        return view('member.loans.index', compact('loans', 'totalUnpaidFine'));
     }
 
     public function store(Request $request): RedirectResponse

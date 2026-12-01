@@ -198,6 +198,13 @@
               </li>
 
               <li class="nav-item">
+                <a href="{{ route('admin.kategori.index') }}" class="nav-link {{ request()->routeIs('admin.kategori.*') ? 'active' : '' }}">
+                  <i class="nav-icon bi bi-tags"></i>
+                  <p>Kelola Kategori</p>
+                </a>
+              </li>
+
+              <li class="nav-item">
                 <a href="{{ route('admin.anggota.index') }}" class="nav-link {{ request()->routeIs('admin.anggota.*') ? 'active' : '' }}">
                   <i class="nav-icon bi bi-people"></i>
                   <p>Kelola Anggota</p>
@@ -228,13 +235,27 @@
               </li>
 
               <li class="nav-item">
+                <a href="{{ route('admin.denda.index') }}" class="nav-link {{ request()->routeIs('admin.denda.*') ? 'active' : '' }}">
+                  <i class="nav-icon bi bi-cash-coin"></i>
+                  <p>Denda &amp; Pembayaran</p>
+                </a>
+              </li>
+
+              <li class="nav-item">
                 <a href="{{ route('admin.laporan.index') }}" class="nav-link {{ request()->routeIs('admin.laporan.*') ? 'active' : '' }}">
                   <i class="nav-icon bi bi-file-earmark-bar-graph"></i>
                   <p>Laporan Peminjaman</p>
                 </a>
               </li>
 
-              <li class="nav-header text-uppercase fs-8 text-secondary px-3 py-1 mt-2" style="font-size: 0.75rem;">Pengaturan Akun</li>
+              <li class="nav-header text-uppercase fs-8 text-secondary px-3 py-1 mt-2" style="font-size: 0.75rem;">Pengaturan Sistem</li>
+
+              <li class="nav-item">
+                <a href="{{ route('admin.pengaturan.edit') }}" class="nav-link {{ request()->routeIs('admin.pengaturan.*') ? 'active' : '' }}">
+                  <i class="nav-icon bi bi-sliders"></i>
+                  <p>Pengaturan Peminjaman</p>
+                </a>
+              </li>
 
               <li class="nav-item">
                 <a href="{{ route('admin.profile.edit') }}" class="nav-link {{ request()->routeIs('admin.profile.*') ? 'active' : '' }}">
@@ -282,6 +303,14 @@
               <div class="alert alert-success alert-dismissible fade show d-flex align-items-center mb-3" role="alert">
                 <i class="bi bi-check-circle-fill fs-5 me-2" aria-hidden="true"></i>
                 <div>{{ session('success') }}</div>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Tutup"></button>
+              </div>
+            @endif
+
+            @if (session('info'))
+              <div class="alert alert-info alert-dismissible fade show d-flex align-items-center mb-3" role="alert">
+                <i class="bi bi-info-circle-fill fs-5 me-2" aria-hidden="true"></i>
+                <div>{{ session('info') }}</div>
                 <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Tutup"></button>
               </div>
             @endif
