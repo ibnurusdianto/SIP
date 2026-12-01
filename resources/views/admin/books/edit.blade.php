@@ -28,11 +28,9 @@
 
         <div class="row g-3 mb-3">
           <div class="col-12 col-md-4">
-            <label for="book_code" class="form-label fw-semibold">Kode Buku <span class="text-danger">*</span></label>
-            <input type="text" id="book_code" name="book_code" value="{{ old('book_code', $book->book_code) }}" class="form-control @error('book_code') is-invalid @enderror" required />
-            @error('book_code')
-              <div class="invalid-feedback">{{ $message }}</div>
-            @enderror
+            <label class="form-label fw-semibold">Kode Buku</label>
+            <div class="form-control-plaintext fw-bold font-monospace px-3 py-2 rounded border bg-body-secondary text-body">{{ $book->book_code }}</div>
+            <div class="form-text small">Kode buku bersifat tetap dan tidak dapat diubah.</div>
           </div>
 
           <div class="col-12 col-md-4">
@@ -132,6 +130,14 @@
             <div class="flex-grow-1">
               <input type="file" id="cover_image" name="cover_image" class="form-control @error('cover_image') is-invalid @enderror" accept="image/jpeg,image/png,image/webp" />
               <div class="form-text small">Kosongkan jika tidak ingin mengubah sampul (JPEG, PNG, WebP maks 2MB).</div>
+              @if ($book->cover_image)
+                <div class="form-check mt-2">
+                  <input class="form-check-input" type="checkbox" name="remove_cover_image" id="remove_cover_image" value="1" />
+                  <label class="form-check-label small text-danger" for="remove_cover_image">
+                    <i class="bi bi-trash me-1"></i> Hapus gambar sampul saat ini
+                  </label>
+                </div>
+              @endif
             </div>
           </div>
           @error('cover_image')
@@ -148,6 +154,7 @@
         </div>
 
         <div class="form-check form-switch mb-4">
+          <input type="hidden" name="is_active" value="0" />
           <input class="form-check-input" type="checkbox" role="switch" id="is_active" name="is_active" value="1" {{ old('is_active', $book->is_active ? '1' : '0') == '1' ? 'checked' : '' }} />
           <label class="form-check-label fw-semibold" for="is_active">Status aktif buku di katalog perpustakaan</label>
         </div>

@@ -27,11 +27,9 @@
 
         <div class="row g-3 mb-3">
           <div class="col-12 col-md-4">
-            <label for="book_code" class="form-label fw-semibold">Kode Buku <span class="text-danger">*</span></label>
-            <input type="text" id="book_code" name="book_code" value="{{ old('book_code') }}" class="form-control @error('book_code') is-invalid @enderror" placeholder="Contoh: BK-001" required />
-            @error('book_code')
-              <div class="invalid-feedback">{{ $message }}</div>
-            @enderror
+            <label for="book_code" class="form-label fw-semibold">Kode Buku</label>
+            <input type="text" id="book_code" value="Dibuat otomatis" class="form-control bg-body-secondary text-secondary font-monospace" readonly disabled />
+            <div class="form-text small">Format otomatis: <code>BK-{{ app(\App\Services\LendingService::class)->getNow()->year }}-00001</code></div>
           </div>
 
           <div class="col-12 col-md-4">
@@ -140,6 +138,7 @@
         </div>
 
         <div class="form-check form-switch mb-4">
+          <input type="hidden" name="is_active" value="0" />
           <input class="form-check-input" type="checkbox" role="switch" id="is_active" name="is_active" value="1" {{ old('is_active', '1') == '1' ? 'checked' : '' }} />
           <label class="form-check-label fw-semibold" for="is_active">Aktifkan status buku di katalog perpustakaan</label>
         </div>

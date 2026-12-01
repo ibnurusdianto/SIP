@@ -168,8 +168,9 @@ test('buku dapat disimpan dengan kategori baru', function () {
 
     $bookResponse->assertRedirect(route('admin.buku.index'));
 
-    $book = Book::where('book_code', 'BK-SAT-01')->first();
+    $book = Book::where('title', 'Tenggelamnya Kapal Van Der Wijck')->first();
     expect($book)->not->toBeNull()
+        ->and($book->book_code)->not->toBe('BK-SAT-01')
         ->and($book->category_id)->toBe($categoryId)
         ->and($book->category->name)->toBe('Sastra Klasik');
 });
@@ -187,7 +188,7 @@ test('ID kategori yang tidak valid ditolak', function () {
 
     $response->assertSessionHasErrors(['category_id']);
     $this->assertDatabaseMissing('books', [
-        'book_code' => 'BK-INVALID-CAT',
+        'title' => 'Judul Buku Uji',
     ]);
 });
 
@@ -205,7 +206,7 @@ test('validasi buku yang gagal mempertahankan pilihan kategori', function () {
     ]);
 
     $response->assertRedirect(route('admin.buku.create'));
-    $response->assertSessionHasErrors(['book_code', 'title', 'author_name']);
+    $response->assertSessionHasErrors(['title', 'author_name']);
     $this->assertEquals($category->id, session('_old_input.category_id'));
 });
 

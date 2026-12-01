@@ -2,17 +2,26 @@
 
 namespace App\Models;
 
+use App\Services\LendingService;
+use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Database\QueryException;
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 class Book extends Model
 {
     use HasFactory, SoftDeletes;
+
+    private ?string $checkedCoverPath = null;
+
+    private bool $checkedCoverExists = false;
 
     protected $table = 'books';
 
@@ -30,6 +39,91 @@ class Book extends Model
         'total_stock',
         'is_active',
     ];
+
+    protected static function booted(): void
+    {
+        static::creating(function (Book $book): void {
+            if (blank($book->book_code)) {
+                $book->book_code = static::generateKode();
+            }
+        });
+    }
+
+    /**
+     * Menghasilkan kode buku otomatis berformat BK-{TAHUN}-{5 digit urut} yang reset per tahun.
+     * Menggunakan transaksi dan lockForUpdate serta withTrashed agar kode lama tidak pernah dipakai ulang.
+     */
+    public static function generateKode(?int $year = null): string
+    {
+        $targetYear = $year ?? app(LendingService::class)->getNow()->year;
+        $prefix = sprintf('BK-%d-', $targetYear);
+
+        return DB::transaction(function () use ($targetYear, $prefix): string {
+            // Kunci baris terakhir agar pembuatan baris pertama pada tahun baru tetap terurut aman.
+            static::withTrashed()
+                ->orderByDesc('id')
+                ->limit(1)
+                ->lockForUpdate()
+                ->value('id');
+
+            $existingCodes = static::withTrashed()
+                ->where('book_code', 'like', $prefix.'%')
+                ->lockForUpdate()
+                ->pluck('book_code');
+
+            $maxSequence = 0;
+            $pattern = sprintf('/^BK-%d-(\d+)$/', $targetYear);
+
+            foreach ($existingCodes as $code) {
+                if (preg_match($pattern, (string) $code, $matches)) {
+                    $maxSequence = max($maxSequence, (int) $matches[1]);
+                }
+            }
+
+            return sprintf('%s%05d', $prefix, $maxSequence + 1);
+        });
+    }
+
+    /**
+     * Membuat data buku baru dengan kode otomatis dan mekanisme retry jika terjadi bentrok indeks unik.
+     *
+     * @param  array<string, mixed>  $attributes
+     */
+    public static function createWithGeneratedCode(array $attributes, ?Closure $afterCreate = null, int $maxAttempts = 5): self
+    {
+        unset($attributes['book_code']);
+
+        $attempt = 0;
+
+        while (true) {
+            $attempt++;
+
+            try {
+                return DB::transaction(function () use ($attributes, $afterCreate): self {
+                    $book = static::create($attributes);
+
+                    if ($afterCreate !== null) {
+                        $afterCreate($book);
+                    }
+
+                    return $book;
+                });
+            } catch (UniqueConstraintViolationException|QueryException $exception) {
+                if (! static::isBookCodeUniqueViolation($exception) || $attempt >= $maxAttempts) {
+                    throw $exception;
+                }
+            }
+        }
+    }
+
+    private static function isBookCodeUniqueViolation(QueryException $exception): bool
+    {
+        if (! $exception instanceof UniqueConstraintViolationException && $exception->getCode() !== '23000') {
+            return false;
+        }
+
+        return str_contains($exception->getMessage(), 'book_code');
+    }
 
     protected function casts(): array
     {
@@ -82,8 +176,15 @@ class Book extends Model
 
     public function getCoverUrlAttribute(): string
     {
-        if (! empty($this->cover_image) && Storage::disk('public')->exists($this->cover_image)) {
-            return Storage::disk('public')->url($this->cover_image);
+        if (! empty($this->cover_image)) {
+            if ($this->checkedCoverPath !== $this->cover_image) {
+                $this->checkedCoverPath = $this->cover_image;
+                $this->checkedCoverExists = Storage::disk('public')->exists($this->cover_image);
+            }
+
+            if ($this->checkedCoverExists) {
+                return Storage::disk('public')->url($this->cover_image);
+            }
         }
 
         return asset('images/book-placeholder.svg');
