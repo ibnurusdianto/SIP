@@ -8,6 +8,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rule;
 
 class ProfileController extends Controller
@@ -32,6 +33,8 @@ class ProfileController extends Controller
         $rules = array_merge([
             'name' => ['required', 'string', 'max:150'],
             'email' => ['required', 'string', 'email', 'max:254', Rule::unique('users', 'email')->ignore($user->id)],
+            'phone_number' => ['nullable', 'string', 'max:30'],
+            'address' => ['nullable', 'string', 'max:500'],
         ], $photoService->validationRules());
 
         $messages = array_merge([
@@ -40,14 +43,26 @@ class ProfileController extends Controller
             'email.required' => 'Alamat email wajib diisi.',
             'email.email' => 'Format alamat email tidak valid.',
             'email.unique' => 'Alamat email sudah digunakan oleh akun lain.',
+            'phone_number.max' => 'Nomor telepon maksimal 30 karakter.',
+            'address.max' => 'Alamat maksimal 500 karakter.',
         ], $photoService->validationMessages());
 
         $validated = $request->validateWithBag('updateProfile', $rules, $messages);
 
-        $user->update([
+        $updates = [
             'name' => $validated['name'],
             'email' => $validated['email'],
-        ]);
+        ];
+
+        if ($request->has('phone_number') && Schema::hasColumn('users', 'phone_number')) {
+            $updates['phone_number'] = $validated['phone_number'] ?? null;
+        }
+
+        if ($request->has('address') && Schema::hasColumn('users', 'address')) {
+            $updates['address'] = $validated['address'] ?? null;
+        }
+
+        $user->update($updates);
 
         if ($request->boolean('remove_profile_photo')) {
             $photoService->deletePhoto($user);
@@ -64,7 +79,7 @@ class ProfileController extends Controller
 
         $validated = $request->validateWithBag('updatePassword', [
             'current_password' => ['required', 'string', 'current_password'],
-            'password' => ['required', 'string', 'min:8', 'confirmed'],
+            'password' => ['required', 'string', 'min:8', 'max:255', 'confirmed'],
         ], [
             'current_password.required' => 'Kata sandi saat ini wajib diisi.',
             'current_password.current_password' => 'Kata sandi saat ini tidak cocok.',

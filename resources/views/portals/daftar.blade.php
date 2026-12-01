@@ -167,9 +167,8 @@
                 id="student_number"
                 name="student_number"
                 type="text"
-                inputmode="numeric"
-                pattern="[0-9]+"
-                title="Masukkan NIM menggunakan angka."
+                pattern="[A-Za-z0-9\-]+"
+                title="Masukkan NIM menggunakan huruf, angka, atau tanda hubung."
                 autocapitalize="none"
                 spellcheck="false"
                 required
@@ -203,6 +202,28 @@
                 class="min-h-12 w-full rounded-xl border @error('study_program') border-red-500 @else border-gray-300 @enderror bg-white px-4 py-3 text-base text-gray-900 outline-none transition-colors placeholder:text-gray-500 focus:border-lime-700 focus:ring-2 focus:ring-lime-700/20 motion-reduce:transition-none dark:border-gray-700 dark:bg-gray-800 dark:text-white dark:placeholder:text-gray-400 dark:focus:border-lime-400 dark:focus:ring-lime-400/20"
               />
               @error('study_program')
+                <p class="mt-1 text-xs text-red-600 dark:text-red-400">{{ $message }}</p>
+              @enderror
+            </div>
+
+            <div>
+              <label
+                for="phone_number"
+                class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-200"
+              >
+                Nomor telepon <span class="text-xs font-normal text-gray-500 dark:text-gray-400">(opsional)</span>
+              </label>
+
+              <input
+                id="phone_number"
+                name="phone_number"
+                type="tel"
+                autocomplete="tel"
+                value="{{ old('phone_number') }}"
+                placeholder="Contoh: 081234567890"
+                class="min-h-12 w-full rounded-xl border @error('phone_number') border-red-500 @else border-gray-300 @enderror bg-white px-4 py-3 text-base text-gray-900 outline-none transition-colors placeholder:text-gray-500 focus:border-lime-700 focus:ring-2 focus:ring-lime-700/20 motion-reduce:transition-none dark:border-gray-700 dark:bg-gray-800 dark:text-white dark:placeholder:text-gray-400 dark:focus:border-lime-400 dark:focus:ring-lime-400/20"
+              />
+              @error('phone_number')
                 <p class="mt-1 text-xs text-red-600 dark:text-red-400">{{ $message }}</p>
               @enderror
             </div>

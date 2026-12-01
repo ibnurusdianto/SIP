@@ -36,9 +36,13 @@ class AuthController extends Controller
 
     public function login(Request $request): RedirectResponse
     {
+        $request->merge([
+            'email' => is_string($request->input('email')) ? Str::lower(trim($request->input('email'))) : $request->input('email'),
+        ]);
+
         $validated = $request->validate([
-            'email' => ['required', 'string', 'email'],
-            'password' => ['required', 'string'],
+            'email' => ['required', 'string', 'email', 'max:254'],
+            'password' => ['required', 'string', 'max:255'],
         ]);
 
         $throttleKey = Str::transliterate(Str::lower($validated['email']).'|'.$request->ip());
@@ -133,12 +137,20 @@ class AuthController extends Controller
 
     public function daftar(Request $request, ProfilePhotoService $photoService): RedirectResponse
     {
+        $request->merge([
+            'name' => is_string($request->input('name')) ? trim($request->input('name')) : $request->input('name'),
+            'email' => is_string($request->input('email')) ? Str::lower(trim($request->input('email'))) : $request->input('email'),
+            'student_number' => is_string($request->input('student_number')) ? trim($request->input('student_number')) : $request->input('student_number'),
+        ]);
+
         $rules = [
             'name' => ['required', 'string', 'max:150'],
             'email' => ['required', 'string', 'email', 'max:254', 'unique:users,email'],
             'student_number' => ['required', 'string', 'max:50'],
             'study_program' => ['nullable', 'string', 'max:150'],
-            'password' => ['required', 'string', 'min:8', 'confirmed'],
+            'phone_number' => ['nullable', 'string', 'max:30'],
+            'address' => ['nullable', 'string', 'max:500'],
+            'password' => ['required', 'string', 'min:8', 'max:255', 'confirmed'],
             'profile_photo' => [
                 'nullable',
                 'file',
@@ -160,6 +172,8 @@ class AuthController extends Controller
             'email.unique' => 'Alamat email sudah terdaftar pada pengguna lain.',
             'student_number.required' => 'Nomor Induk Mahasiswa (NIM) wajib diisi.',
             'student_number.unique' => 'NIM atau nomor keanggotaan tersebut sudah terdaftar.',
+            'phone_number.max' => 'Nomor telepon maksimal 30 karakter.',
+            'address.max' => 'Alamat maksimal 500 karakter.',
             'password.required' => 'Kata sandi wajib diisi.',
             'password.min' => 'Kata sandi minimal 8 karakter.',
             'password.confirmed' => 'Konfirmasi kata sandi tidak sesuai.',
@@ -173,7 +187,7 @@ class AuthController extends Controller
         }
 
         try {
-            DB::transaction(function () use ($validated, $request, $storedPhotoPath): void {
+            DB::transaction(function () use ($validated, $storedPhotoPath): void {
                 $hashedPassword = Hash::make($validated['password']);
 
                 $userData = [
@@ -201,6 +215,14 @@ class AuthController extends Controller
                     $userData['profile_photo_path'] = $storedPhotoPath;
                 }
 
+                if (Schema::hasColumn('users', 'phone_number')) {
+                    $userData['phone_number'] = $validated['phone_number'] ?? null;
+                }
+
+                if (Schema::hasColumn('users', 'address')) {
+                    $userData['address'] = $validated['address'] ?? null;
+                }
+
                 $user = User::create($userData);
 
                 if (Schema::hasTable('members')) {
@@ -211,8 +233,8 @@ class AuthController extends Controller
                         'membership_number' => $membershipNumber,
                         'student_number' => $validated['student_number'],
                         'study_program' => $validated['study_program'] ?? null,
-                        'phone_number' => $request->input('phone_number'),
-                        'address' => $request->input('address'),
+                        'phone_number' => $validated['phone_number'] ?? null,
+                        'address' => $validated['address'] ?? null,
                         'joined_on' => Carbon::now()->toDateString(),
                     ]);
                 }

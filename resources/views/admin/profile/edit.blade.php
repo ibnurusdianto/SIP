@@ -139,6 +139,24 @@
 
             <div class="row g-3 mb-3">
               <div class="col-12 col-md-6">
+                <label for="admin_phone_number" class="form-label fw-semibold">Nomor Telepon</label>
+                <input type="text" id="admin_phone_number" name="phone_number" value="{{ old('phone_number', $user->phone_number) }}" class="form-control {{ $errors->updateProfile->has('phone_number') ? 'is-invalid' : '' }}" placeholder="Contoh: 081234567890" />
+                @if ($errors->updateProfile->has('phone_number'))
+                  <div class="invalid-feedback">{{ $errors->updateProfile->first('phone_number') }}</div>
+                @endif
+              </div>
+
+              <div class="col-12 col-md-6">
+                <label for="admin_address" class="form-label fw-semibold">Alamat</label>
+                <input type="text" id="admin_address" name="address" value="{{ old('address', $user->address) }}" class="form-control {{ $errors->updateProfile->has('address') ? 'is-invalid' : '' }}" placeholder="Alamat domisili atau kantor" />
+                @if ($errors->updateProfile->has('address'))
+                  <div class="invalid-feedback">{{ $errors->updateProfile->first('address') }}</div>
+                @endif
+              </div>
+            </div>
+
+            <div class="row g-3 mb-3">
+              <div class="col-12 col-md-6">
                 <label for="admin_role_display" class="form-label fw-semibold">Peran Akun</label>
                 <input type="text" id="admin_role_display" class="form-control bg-body-tertiary" value="Administrator" readonly disabled />
                 <div class="form-text small">Peran ditentukan oleh sistem dan tidak dapat diubah mandiri.</div>

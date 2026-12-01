@@ -37,18 +37,26 @@
   <div class="card border-0 shadow-sm mb-4">
     <div class="card-body">
       <form method="GET" action="{{ route('admin.anggota.archive-index') }}" class="row g-2 align-items-center">
-        <div class="col-12 col-md-9">
+        <div class="col-12 col-md-7">
           <div class="input-group">
-            <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
+            <span class="input-group-text bg-body-tertiary"><i class="bi bi-search"></i></span>
             <input type="text" name="search" value="{{ request('search') }}" class="form-control" placeholder="Cari nama, NIM, email, atau program studi dalam arsip..." />
           </div>
         </div>
 
-        <div class="col-12 col-md-3 d-flex gap-2">
+        <div class="col-6 col-md-2">
+          <select name="per_page" class="form-select" aria-label="Jumlah data per halaman">
+            @foreach ([10, 25, 50] as $size)
+              <option value="{{ $size }}" {{ (int) request('per_page', 10) === $size ? 'selected' : '' }}>{{ $size }} / hal</option>
+            @endforeach
+          </select>
+        </div>
+
+        <div class="col-6 col-md-3 d-flex gap-2">
           <button type="submit" class="btn btn-primary w-100">
             <i class="bi bi-search me-1"></i> Cari Arsip
           </button>
-          @if (request()->filled('search'))
+          @if (request()->hasAny(['search', 'per_page']))
             <a href="{{ route('admin.anggota.archive-index') }}" class="btn btn-outline-secondary" title="Reset Pencarian">
               <i class="bi bi-arrow-counterclockwise"></i>
             </a>

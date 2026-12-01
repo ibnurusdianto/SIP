@@ -103,9 +103,13 @@ class User extends Authenticatable
         return $this->role === 'member';
     }
 
+    private ?string $checkedPhotoPath = null;
+
+    private bool $checkedPhotoExists = false;
+
     public function getProfilePhotoUrlAttribute(): ?string
     {
-        if (! empty($this->profile_photo_path) && Storage::disk('public')->exists($this->profile_photo_path)) {
+        if ($this->hasProfilePhoto()) {
             return Storage::disk('public')->url($this->profile_photo_path);
         }
 
@@ -114,7 +118,16 @@ class User extends Authenticatable
 
     public function hasProfilePhoto(): bool
     {
-        return ! empty($this->profile_photo_path) && Storage::disk('public')->exists($this->profile_photo_path);
+        if (empty($this->profile_photo_path)) {
+            return false;
+        }
+
+        if ($this->checkedPhotoPath !== $this->profile_photo_path) {
+            $this->checkedPhotoPath = $this->profile_photo_path;
+            $this->checkedPhotoExists = Storage::disk('public')->exists($this->profile_photo_path);
+        }
+
+        return $this->checkedPhotoExists;
     }
 
     public function getInitialAttribute(): string

@@ -16,9 +16,47 @@
     </div>
 
     <div class="card-body">
-      <form method="POST" action="{{ route('admin.anggota.update', $member->id) }}">
+      <form method="POST" action="{{ route('admin.anggota.update', $member->id) }}" enctype="multipart/form-data">
         @csrf
         @method('PUT')
+
+        <div class="mb-4 pb-3 border-bottom">
+          <label class="form-label fw-semibold d-block">Foto Profil (Opsional)</label>
+          <div class="d-flex align-items-center gap-3">
+            <div class="position-relative" style="width: 64px; height: 64px;">
+              @if ($member->user->profile_photo_url)
+                <img src="{{ $member->user->profile_photo_url }}" alt="Foto profil {{ $member->user->name }}" class="rounded-circle border shadow-sm w-100 h-100" style="object-fit: cover;" />
+              @else
+                <div class="rounded-circle bg-primary text-white d-inline-flex align-items-center justify-content-center w-100 h-100 shadow-sm fw-bold fs-4">
+                  {{ $member->user->initial }}
+                </div>
+              @endif
+            </div>
+
+            <div class="flex-grow-1">
+              <div class="d-flex flex-wrap gap-2 align-items-center mb-1">
+                <label for="profile_photo" class="btn btn-sm btn-outline-primary mb-0">
+                  <i class="bi bi-camera me-1"></i> Pilih Foto Baru
+                  <input type="file" id="profile_photo" name="profile_photo" accept="image/jpeg,image/png,image/webp" class="d-none" />
+                </label>
+                @if ($member->user->profile_photo_path)
+                  <div class="form-check ms-md-2 mt-1 mt-md-0">
+                    <input class="form-check-input" type="checkbox" name="remove_profile_photo" id="member_remove_photo" value="1" />
+                    <label class="form-check-label small text-danger" for="member_remove_photo">
+                      <i class="bi bi-trash me-1"></i> Hapus Foto
+                    </label>
+                  </div>
+                @endif
+              </div>
+              <div class="form-text small text-secondary">
+                Format JPG, PNG, atau WebP. Maksimal 2 MB.
+              </div>
+              @error('profile_photo')
+                <div class="text-danger small mt-1">{{ $message }}</div>
+              @enderror
+            </div>
+          </div>
+        </div>
 
         <div class="row g-3 mb-3">
           <div class="col-12 col-md-6">

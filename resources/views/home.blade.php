@@ -160,6 +160,42 @@
           </div>
         </div>
       </section>
+
+      <section aria-labelledby="fitur-unggulan" class="border-t border-gray-200 bg-white px-4 py-14 sm:px-6 lg:px-8 dark:border-gray-800 dark:bg-gray-900">
+        <div class="mx-auto max-w-6xl">
+          <div class="mx-auto mb-10 max-w-2xl text-center">
+            <h2 id="fitur-unggulan" class="text-2xl font-bold tracking-tight text-gray-950 sm:text-3xl dark:text-white">
+              Layanan Sirkulasi Perpustakaan Terpadu
+            </h2>
+            <p class="mt-3 text-sm leading-6 text-gray-600 dark:text-gray-400">
+              Dirancang untuk memudahkan anggota mencari koleksi serta membantu petugas mengelola inventaris dan pelaporan secara akurat.
+            </p>
+          </div>
+
+          <div class="grid grid-cols-1 gap-6 sm:grid-cols-3">
+            <article class="rounded-2xl border border-gray-200 bg-gray-50/70 p-6 dark:border-gray-800 dark:bg-gray-800/40">
+              <h3 class="text-base font-bold text-gray-950 dark:text-white">Katalog &amp; Stok Real-Time</h3>
+              <p class="mt-2 text-sm leading-6 text-gray-600 dark:text-gray-300">
+                Pencarian judul, pengarang, ISBN, kode buku, dan ketersediaan eksemplar fisik secara langsung.
+              </p>
+            </article>
+
+            <article class="rounded-2xl border border-gray-200 bg-gray-50/70 p-6 dark:border-gray-800 dark:bg-gray-800/40">
+              <h3 class="text-base font-bold text-gray-950 dark:text-white">Sirkulasi &amp; Pengingat Otomatis</h3>
+              <p class="mt-2 text-sm leading-6 text-gray-600 dark:text-gray-300">
+                Pencatatan peminjaman dengan validasi kuota, tanggal jatuh tempo otomatis, dan notifikasi keterlambatan.
+              </p>
+            </article>
+
+            <article class="rounded-2xl border border-gray-200 bg-gray-50/70 p-6 dark:border-gray-800 dark:bg-gray-800/40">
+              <h3 class="text-base font-bold text-gray-950 dark:text-white">Rekapitulasi Denda &amp; Laporan</h3>
+              <p class="mt-2 text-sm leading-6 text-gray-600 dark:text-gray-300">
+                Pelacakan denda keterlambatan transparan serta ekspor laporan resmi ke format PDF dan CSV.
+              </p>
+            </article>
+          </div>
+        </div>
+      </section>
     </main>
   </body>
 </html>

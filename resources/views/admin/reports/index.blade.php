@@ -50,22 +50,33 @@
           </select>
         </div>
 
-        <div class="col-12 d-flex justify-content-between align-items-center pt-2">
-          <div class="d-flex gap-2">
+        <div class="col-12 d-flex flex-wrap justify-content-between align-items-center gap-2 pt-2">
+          <div class="d-flex flex-wrap align-items-center gap-2">
+            <select name="per_page" class="form-select" aria-label="Jumlah data per halaman" style="width: auto;">
+              @foreach ([10, 15, 25, 50] as $size)
+                <option value="{{ $size }}" {{ (int) request('per_page', 15) === $size ? 'selected' : '' }}>{{ $size }} / hal</option>
+              @endforeach
+            </select>
             <button type="submit" class="btn btn-primary">
               <i class="bi bi-funnel me-1"></i> Terapkan Filter
             </button>
-            @if (request()->hasAny(['start_date', 'end_date', 'member_id', 'status']))
+            @if (request()->hasAny(['start_date', 'end_date', 'member_id', 'status', 'per_page']))
               <a href="{{ route('admin.laporan.index') }}" class="btn btn-outline-secondary">
                 <i class="bi bi-arrow-counterclockwise me-1"></i> Reset
               </a>
             @endif
           </div>
 
-          <a href="{{ route('admin.laporan.pdf', request()->all()) }}" class="btn btn-danger d-inline-flex align-items-center gap-2">
-            <i class="bi bi-file-earmark-pdf"></i>
-            <span>Ekspor Laporan PDF</span>
-          </a>
+          <div class="d-flex flex-wrap gap-2">
+            <a href="{{ route('admin.laporan.csv', request()->all()) }}" class="btn btn-outline-success d-inline-flex align-items-center gap-2">
+              <i class="bi bi-filetype-csv"></i>
+              <span>Ekspor CSV</span>
+            </a>
+            <a href="{{ route('admin.laporan.pdf', request()->all()) }}" class="btn btn-danger d-inline-flex align-items-center gap-2">
+              <i class="bi bi-file-earmark-pdf"></i>
+              <span>Ekspor Laporan PDF</span>
+            </a>
+          </div>
         </div>
       </form>
     </div>

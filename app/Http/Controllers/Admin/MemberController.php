@@ -215,7 +215,7 @@ class MemberController extends Controller
         ]);
     }
 
-    public function edit(Member $anggota): View
+    public function edit(Member $anggota): View|RedirectResponse
     {
         $this->ensureIsMember($anggota);
 
@@ -228,7 +228,7 @@ class MemberController extends Controller
         return view('admin.members.edit', ['member' => $anggota]);
     }
 
-    public function update(Request $request, Member $anggota): RedirectResponse
+    public function update(Request $request, Member $anggota, ProfilePhotoService $photoService): RedirectResponse
     {
         $this->ensureIsMember($anggota);
 
@@ -236,19 +236,27 @@ class MemberController extends Controller
             return redirect()->route('admin.anggota.archive-index')->with('error', 'Anggota yang diarsipkan tidak dapat diubah sebelum dipulihkan.');
         }
 
+        if ($request->hasFile('profile_photo') && $request->boolean('remove_profile_photo')) {
+            return back()->withInput()->withErrors([
+                'profile_photo' => 'Tidak dapat mengunggah foto baru dan memilih hapus foto secara bersamaan.',
+            ]);
+        }
+
         $user = $anggota->user;
 
-        $validated = $request->validate([
+        $rules = array_merge([
             'name' => ['required', 'string', 'max:150'],
             'email' => ['required', 'string', 'email', 'max:254', Rule::unique('users', 'email')->ignore($user->id)],
             'student_number' => ['required', 'string', 'max:50', Rule::unique('members', 'student_number')->ignore($anggota->id)],
             'membership_number' => ['required', 'string', 'max:50', Rule::unique('members', 'membership_number')->ignore($anggota->id)],
             'study_program' => ['nullable', 'string', 'max:150'],
             'phone_number' => ['nullable', 'string', 'max:30'],
-            'address' => ['nullable', 'string'],
-            'password' => ['nullable', 'string', 'min:8', 'confirmed'],
+            'address' => ['nullable', 'string', 'max:500'],
+            'password' => ['nullable', 'string', 'min:8', 'max:255', 'confirmed'],
             'is_active' => ['sometimes', 'boolean'],
-        ], [
+        ], $photoService->validationRules());
+
+        $messages = array_merge([
             'name.required' => 'Nama lengkap wajib diisi.',
             'email.required' => 'Alamat email wajib diisi.',
             'email.email' => 'Format alamat email tidak valid.',
@@ -257,16 +265,28 @@ class MemberController extends Controller
             'student_number.unique' => 'NIM mahasiswa sudah terdaftar.',
             'membership_number.required' => 'Nomor anggota wajib diisi.',
             'membership_number.unique' => 'Nomor anggota sudah terdaftar.',
+            'phone_number.max' => 'Nomor telepon maksimal 30 karakter.',
+            'address.max' => 'Alamat maksimal 500 karakter.',
             'password.min' => 'Kata sandi minimal 8 karakter.',
             'password.confirmed' => 'Konfirmasi kata sandi tidak cocok.',
             'is_active.boolean' => 'Status akun harus berupa nilai boolean.',
-        ]);
+        ], $photoService->validationMessages());
+
+        $validated = $request->validate($rules, $messages);
 
         DB::transaction(function () use ($user, $anggota, $validated, $request): void {
             $userUpdates = [
                 'name' => $validated['name'],
                 'email' => $validated['email'],
             ];
+
+            if (Schema::hasColumn('users', 'phone_number')) {
+                $userUpdates['phone_number'] = $validated['phone_number'] ?? null;
+            }
+
+            if (Schema::hasColumn('users', 'address')) {
+                $userUpdates['address'] = $validated['address'] ?? null;
+            }
 
             if ($request->has('is_active')) {
                 $userUpdates['is_active'] = $request->boolean('is_active');
@@ -292,6 +312,12 @@ class MemberController extends Controller
                 'address' => $validated['address'] ?? null,
             ]);
         });
+
+        if ($request->boolean('remove_profile_photo')) {
+            $photoService->deletePhoto($user);
+        } elseif ($request->hasFile('profile_photo')) {
+            $photoService->updatePhoto($user, $request->file('profile_photo'));
+        }
 
         $statusText = $user->fresh()->is_active ? 'aktif' : 'nonaktif';
 

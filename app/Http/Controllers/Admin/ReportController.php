@@ -5,16 +5,31 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\LoanItem;
 use App\Models\Member;
+use App\Services\LendingService;
 use Barryvdh\DomPDF\Facade\Pdf;
-use Carbon\Carbon;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ReportController extends Controller
 {
+    public function __construct(protected LendingService $lendingService) {}
+
+    protected function validateFilters(Request $request): void
+    {
+        $request->validate([
+            'start_date' => ['nullable', 'date'],
+            'end_date' => ['nullable', 'date', 'after_or_equal:start_date'],
+            'member_id' => ['nullable', 'exists:members,id'],
+            'status' => ['nullable', 'in:all,borrowed,returned,overdue'],
+        ], [
+            'end_date.after_or_equal' => 'Tanggal akhir harus sama dengan atau setelah tanggal awal.',
+        ]);
+    }
+
     protected function buildQuery(Request $request): Builder
     {
         $query = LoanItem::with(['loan.member.user', 'book', 'fine']);
@@ -47,14 +62,7 @@ class ReportController extends Controller
 
     public function index(Request $request): View|RedirectResponse
     {
-        $request->validate([
-            'start_date' => ['nullable', 'date'],
-            'end_date' => ['nullable', 'date', 'after_or_equal:start_date'],
-            'member_id' => ['nullable', 'exists:members,id'],
-            'status' => ['nullable', 'in:all,borrowed,returned,overdue'],
-        ], [
-            'end_date.after_or_equal' => 'Tanggal akhir harus sama dengan atau setelah tanggal awal.',
-        ]);
+        $this->validateFilters($request);
 
         $members = Member::withTrashed()->with('user')->orderBy('student_number')->get();
         $perPage = $this->determinePerPage($request, 15, [10, 15, 25, 50]);
@@ -74,11 +82,17 @@ class ReportController extends Controller
             ->leftJoin('fines', 'fines.loan_item_id', '=', 'loan_items.id')
             ->sum('fines.final_amount');
 
-        $totalOngoingEstimatedFine = (clone $query)
+        $totalOngoingEstimatedFine = 0;
+        (clone $query)
             ->where('loan_items.status', 'borrowed')
             ->overdue()
-            ->get(['loan_items.id', 'loan_items.due_on', 'loan_items.daily_fine_rate', 'loan_items.status'])
-            ->sum(fn ($item) => (int) $item->calculated_fine);
+            ->select(['loan_items.id', 'loan_items.due_on', 'loan_items.daily_fine_rate', 'loan_items.status'])
+            ->orderBy('loan_items.id')
+            ->chunk(200, function ($items) use (&$totalOngoingEstimatedFine): void {
+                foreach ($items as $item) {
+                    $totalOngoingEstimatedFine += (int) $item->calculated_fine;
+                }
+            });
 
         return view('admin.reports.index', compact(
             'members',
@@ -91,14 +105,7 @@ class ReportController extends Controller
 
     public function exportPdf(Request $request): Response
     {
-        $request->validate([
-            'start_date' => ['nullable', 'date'],
-            'end_date' => ['nullable', 'date', 'after_or_equal:start_date'],
-            'member_id' => ['nullable', 'exists:members,id'],
-            'status' => ['nullable', 'in:all,borrowed,returned,overdue'],
-        ], [
-            'end_date.after_or_equal' => 'Tanggal akhir harus sama dengan atau setelah tanggal awal.',
-        ]);
+        $this->validateFilters($request);
 
         $items = $this->buildQuery($request)->latest('id')->get();
 
@@ -114,10 +121,11 @@ class ReportController extends Controller
 
         $startDate = $request->input('start_date');
         $endDate = $request->input('end_date');
-        $selectedMember = $request->filled('member_id') ? Member::with('user')->find($request->input('member_id')) : null;
+        $selectedMember = $request->filled('member_id') ? Member::withTrashed()->with('user')->find($request->input('member_id')) : null;
         $statusFilter = $request->input('status', 'all');
 
-        $generatedAt = Carbon::now('Asia/Jakarta')->translatedFormat('d F Y H:i');
+        $now = $this->lendingService->getNow();
+        $generatedAt = $now->translatedFormat('d F Y H:i');
         $adminName = $request->user()->name ?? 'Hasna';
 
         $pdf = Pdf::loadView('admin.reports.pdf', compact(
@@ -133,8 +141,86 @@ class ReportController extends Controller
             'adminName'
         ))->setPaper('a4', 'landscape');
 
-        $filename = 'Laporan-Peminjaman-'.date('Ymd-His').'.pdf';
+        $filename = 'Laporan-Peminjaman-'.$now->format('Ymd-His').'.pdf';
 
         return $pdf->download($filename);
+    }
+
+    public function exportCsv(Request $request): StreamedResponse
+    {
+        $this->validateFilters($request);
+
+        $now = $this->lendingService->getNow();
+        $filename = 'Laporan-Peminjaman-'.$now->format('Ymd-His').'.csv';
+        $query = $this->buildQuery($request)->latest('id');
+
+        return response()->streamDownload(function () use ($query): void {
+            $handle = fopen('php://output', 'w');
+            if ($handle === false) {
+                return;
+            }
+
+            // BOM UTF-8 agar Microsoft Excel membaca karakter Bahasa Indonesia dan simbol dengan tepat.
+            fwrite($handle, "\xEF\xBB\xBF");
+
+            fputcsv($handle, [
+                'No',
+                'Kode Transaksi',
+                'Nama Anggota',
+                'NIM',
+                'Kode Buku',
+                'Judul Buku',
+                'Tanggal Pinjam',
+                'Jatuh Tempo',
+                'Tanggal Kembali',
+                'Status',
+                'Hari Terlambat',
+                'Nominal Denda (Rp)',
+                'Status Pembayaran Denda',
+            ]);
+
+            $rowNumber = 1;
+            $query->chunk(200, function ($items) use ($handle, &$rowNumber): void {
+                foreach ($items as $item) {
+                    $fineAmount = (int) $item->calculated_fine;
+                    $paymentStatus = '—';
+                    if ($item->status === 'returned' && $item->fine && $item->fine->final_amount > 0) {
+                        $paymentStatus = $item->fine->payment_status === 'paid' ? 'Lunas' : 'Belum Lunas';
+                    }
+
+                    fputcsv($handle, [
+                        $rowNumber++,
+                        $this->sanitizeCsvCell((string) ($item->loan?->loan_code ?? '—')),
+                        $this->sanitizeCsvCell((string) ($item->loan?->member?->user?->name ?? '—')),
+                        $this->sanitizeCsvCell((string) ($item->loan?->member?->student_number ?? '—')),
+                        $this->sanitizeCsvCell((string) ($item->book?->book_code ?? '—')),
+                        $this->sanitizeCsvCell((string) ($item->book?->title ?? '—')),
+                        $item->borrowed_at ? $item->borrowed_at->format('d/m/Y') : '—',
+                        $item->due_on ? $item->due_on->format('d/m/Y') : '—',
+                        $item->returned_at ? $item->returned_at->format('d/m/Y H:i') : '—',
+                        $this->sanitizeCsvCell($item->status_label),
+                        $item->days_late,
+                        $fineAmount,
+                        $paymentStatus,
+                    ]);
+                }
+            });
+
+            fclose($handle);
+        }, $filename, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+        ]);
+    }
+
+    /**
+     * Mencegah eksekusi formula CSV injection pada aplikasi spreadsheet.
+     */
+    private function sanitizeCsvCell(string $value): string
+    {
+        if ($value !== '' && in_array($value[0], ['=', '+', '-', '@', "\t", "\r"], true)) {
+            return "'".$value;
+        }
+
+        return $value;
     }
 }
