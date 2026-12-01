@@ -114,4 +114,20 @@ return [
 
     'password_timeout' => env('AUTH_PASSWORD_TIMEOUT', 10800),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Default Admin Seeder Credentials
+    |--------------------------------------------------------------------------
+    |
+    | These values define the default administrator account seeded via
+    | UsersSeeder when provisioning the application's admin user.
+    |
+    */
+
+    'admin' => [
+        'name' => env('ADMIN_NAME', 'Administrator'),
+        'email' => env('ADMIN_EMAIL', 'admin@perpustakaan.test'),
+        'password' => env('ADMIN_PASSWORD', 'KataSandiAdminKuat!123'),
+    ],
+
 ];
